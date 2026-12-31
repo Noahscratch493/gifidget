@@ -5,6 +5,7 @@ import configparser
 import os
 import uuid
 import sys
+import shutil
 from pathlib import Path
 
 # ============================================================
@@ -260,7 +261,7 @@ class ContextMenu:
 
 def exit_app():
     for widget in list(widgets.values()):
-        widget.close(save=True)
+        widget.close(save=True, force=True)
 
     root.destroy()
 
@@ -737,6 +738,47 @@ class Gifidget:
         button_frame = ttk.Frame(container)
         button_frame.pack(fill="x", side="bottom")
 
+        def delete_widget():
+            if len(widgets) <= 1:
+                messagebox.showinfo(
+                    "Keep One Widget",
+                    "You cannot delete the last remaining widget.",
+                    parent=window,
+                )
+                return
+
+            confirmed = messagebox.askyesno(
+                "Delete Widget?",
+                "Are you sure you want to permanently delete this widget?\n\n"
+                "Its saved settings will also be deleted. This cannot be undone.",
+                parent=window,
+                icon="warning",
+            )
+
+            if not confirmed:
+                return
+
+            try:
+                widget_folder = CONFIG_DIR / self.widget_id
+                if widget_folder.exists():
+                    shutil.rmtree(widget_folder)
+            except OSError as error:
+                messagebox.showerror(
+                    "Could Not Delete Widget",
+                    f"The widget's saved files could not be deleted:\n{error}",
+                    parent=window,
+                )
+                return
+
+            # Close without saving, so the deleted configuration is not recreated.
+            self.close(save=False)
+
+        ttk.Button(
+            button_frame,
+            text="Delete Widget",
+            command=delete_widget,
+        ).pack(side="left")
+
         def apply():
 
             try:
@@ -842,7 +884,16 @@ class Gifidget:
     # CLOSE
     # ========================================================
 
-    def close(self, save=True):
+    def close(self, save=True, force=False):
+
+        # Keep at least one widget open unless the whole application is exiting.
+        if not force and self.widget_id in widgets and len(widgets) <= 1:
+            messagebox.showinfo(
+                "Keep One Widget",
+                "You cannot close the last remaining widget. Add another widget first.",
+                parent=self.window,
+            )
+            return
 
         self.stop_animation()
 
