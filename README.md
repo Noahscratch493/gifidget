@@ -1,5 +1,5 @@
 # gifidget
-
+![Screenshot](/screenshot.png)
 
 A free, lightweight desktop widget tool that lets you display floating GIFs right on your desktop! ✨
 
